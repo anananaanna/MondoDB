@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness Dashboard | Prijava</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Ovde ostavljamo samo osnovne stilove za box, ostalo ide preko auth-page klase u style.css */
+        .login-box { 
+            background: #1a1a1a; 
+            padding: 40px; 
+            border-radius: 10px; 
+            border: 1px solid var(--accent); 
+            width: 100%; 
+            max-width: 350px; 
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.2); 
+            position: relative;
+            z-index: 10;
+        }
+        h1 { text-align: center; font-size: 24px; margin-bottom: 20px; color: white; }
+        .links { text-align: center; margin-top: 15px; font-size: 0.9em; color: #a0a0a0; }
+        .links a { color: var(--accent); text-decoration: none; font-weight: bold; }
+        label { display: block; margin-top: 10px; color: var(--accent); font-size: 0.8rem; text-transform: uppercase; }
+    </style>
+</head>
+
+<body class="auth-page">
+
+    <div class="auth-container">
+        <div class="login-box">
+            <h1>🔐 Prijava</h1>
+            <form id="loginForm">
+                <label>Email:</label>
+                <input type="email" id="email" placeholder="Unesite email" required>
+                
+                <label>Lozinka:</label>
+                <input type="password" id="password" placeholder="Unesite lozinku" required>
+                
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 20px;">UĐI U SISTEM</button>
+            </form>
+            <div class="links">
+                Nemaš nalog? <a href="register.html">Registruj se ovde</a>
+            </div>
+        </div>
+    </div>
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+
+    try {
+        const res = await fetch('http://localhost:8800/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            // 1. Šta nam je server zapravo poslao?
+            console.log("Podaci sa servera:", data);
+
+            let korisnikPodaci = data.user || data;
+
+            // 2. FORCE FIX: Ako server šalje paket pod imenom 'paket' ili 'clanarina', 
+            // mi ga prepisujemo u 'tipClanarine' da bi tvoj dashboard uvek znao gde da gleda.
+            if (!korisnikPodaci.tipClanarine) {
+                korisnikPodaci.tipClanarine = korisnikPodaci.paket || korisnikPodaci.clanarina || "/";
+            }
+
+            // 3. Spasavamo u LocalStorage
+            localStorage.setItem('user', JSON.stringify(korisnikPodaci));
+            localStorage.setItem('token', data.token);
+
+            console.log("Snimljeno u LocalStorage:", korisnikPodaci);
+
+            alert("Uspešna prijava!");
+
+            if (korisnikPodaci.uloga === 'trener') {
+                window.location.href = 'trener_panel.html';
+            } else {
+                window.location.href = 'korisnik_panel.html';
+            }
+
+        } else {
+            alert(data.message || "Pogrešan email ili lozinka!");
+        }
+    } catch (err) {
+        console.error("Greška:", err);
+        alert("Server nije dostupan!");
+    }
+});
+</script>
+    
+    <script src="components.js"></script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness Dashboard | Registracija</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Specifični stilovi za boks koji se ne nalaze u style.css */
+        .reg-box { 
+            background: #1a1a1a; 
+            padding: 35px; 
+            border-radius: var(--radius); 
+            border: 1px solid var(--accent); 
+            width: 100%; 
+            max-width: 450px; 
+            box-shadow: 0 0 30px rgba(0, 210, 255, 0.15);
+            position: relative;
+            z-index: 10;
+        }
+        h1 { text-align: center; font-size: 26px; margin-bottom: 25px; color: #fff; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .full { grid-column: span 2; }
+        label { display: block; margin-bottom: 5px; color: var(--accent); font-size: 0.75rem; text-transform: uppercase; font-weight: bold; }
+        .links { text-align: center; margin-top: 20px; color: var(--text-muted); }
+        .links a { color: var(--accent); text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+
+<body class="auth-page">
+
+    <div class="auth-container">
+        <div class="reg-box">
+            <h1>📝 Registracija</h1>
+            <form id="regForm">
+                <div class="grid">
+                    <div>
+                        <label>Ime:</label>
+                        <input type="text" id="ime" placeholder="Ime" required>
+                    </div>
+                    <div>
+                        <label>Prezime:</label>
+                        <input type="text" id="prezime" placeholder="Prezime" required>
+                    </div>
+                    
+                    <div class="full">
+                        <label>Email adresa:</label>
+                        <input type="email" id="email" placeholder="primer@email.com" required>
+                    </div>
+                    
+                    <div class="full">
+                        <label>Lozinka:</label>
+                        <input type="password" id="password" placeholder="Min. 6 karaktera" required>
+                    </div>
+                    
+                    <div>
+                        <label>Visina (cm):</label>
+                        <input type="number" id="visina" placeholder="npr. 185">
+                    </div>
+                    <div>
+                        <label>Težina (kg):</label>
+                        <input type="number" id="tezina" placeholder="npr. 85">
+                    </div>
+                    
+                    <div class="full">
+                        <label>Tip naloga:</label>
+                        <select id="uloga">
+                            <option value="korisnik">Korisnik / Klijent</option>
+                            <option value="trener">Trener</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 25px;">NAPRAVI NALOG</button>
+            </form>
+            
+            <div class="links">
+                Već imaš nalog? <a href="login.html">Prijavi se ovde</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.getElementById('regForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = {
+            ime: document.getElementById('ime').value,
+            prezime: document.getElementById('prezime').value,
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value,
+            visina: document.getElementById('visina').value,
+            tezina: document.getElementById('tezina').value,
+            uloga: document.getElementById('uloga').value
+        };
+
+        try {
+            const res = await fetch('http://localhost:8800/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                alert("Uspešna registracija! Prijavi se.");
+                window.location.href = 'login.html';
+            } else {
+                const errData = await res.json();
+                alert("Greška: " + (errData.error || errData.message));
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Greška pri povezivanju sa serverom na portu 8800.");
+        }
+    });
+    </script>
+
+    <script src="components.js"></script>
+</body>
+</html>

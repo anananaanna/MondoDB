@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness Dashboard - Trener Panel</title>
+    <link rel="stylesheet" href="style.css">
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || user.uloga !== 'trener') {
+            window.location.href = 'login.html';
+        }
+    </script>
+</head>
+<body>
+    <header class="main-header">
+        <div class="logo">Fitness<span>PRO</span></div>
+        <div class="user-info">
+            <span id="prijavljenKorisnik">👤 Trener: </span>
+            <button onclick="odjaviSe()" class="btn-logout">Odjavi se</button>
+        </div>
+    </header>
+
+    <div class="admin-layout">
+        <aside class="sidebar">
+            <nav>
+                <button class="nav-btn active" onclick="prikaziSekciju('sekcija-klijenti')">👥 Moji Klijenti</button>
+                <button class="nav-btn" onclick="prikaziSekciju('sekcija-termini')">📅 Termini</button>
+                <button class="nav-btn" onclick="prikaziSekciju('sekcija-napredak')">📈 Napredak</button>
+                <button class="nav-btn" onclick="prikaziSekciju('sekcija-blog')">📝 Moji Blogovi</button>
+                <button class="nav-btn" onclick="prikaziSekciju('sekcija-profil')">⚙️ Moj Profil</button>
+                <hr style="opacity: 0.1; margin: 20px 0;">
+                <button class="nav-btn" onclick="window.location.href='admin.html'">🏠 Početna</button>
+                <button class="nav-btn" onclick="odjaviSe()" style="color: #ff4757;">🚪 Odjavi se</button>
+            </nav>
+        </aside>
+
+        <main class="content-area">
+            
+            <section id="sekcija-klijenti" class="admin-section">
+                <h1>Upravljanje Klijentima</h1>
+                <div class="search-container" style="margin-bottom: 30px;">
+                    <input type="text" id="pretragaKlijenta" placeholder="🔍 Pretraži klijenta po imenu ili prezimenu...">
+                </div>
+                <h2>Lista mojih klijenata</h2>
+                <div id="korisnikLista" class="card-container"></div>
+            </section>
+
+            <section id="sekcija-termini" class="admin-section" style="display:none;">
+                <h1>📅 Zakazivanje Termina</h1>
+                <form id="terminForm" class="card-form">
+                    <div class="form-grid">
+                        <select id="korisnikSelect" required><option value="">-- Izaberi klijenta --</option></select>
+                        <select id="uslugaSelect" required><option value="">-- Izaberi uslugu --</option></select>
+                        <input type="date" id="datumTermina" required>
+                        <input type="time" id="vremeTermina" required>
+                        <textarea id="napomenaTermina" placeholder="Napomena..." style="grid-column: span 2;"></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary">💾 Zakaži</button>
+                </form>
+
+                <div class="search-container" style="margin-top: 30px; margin-bottom: 20px;">
+                    <input type="text" id="pretragaTermina" placeholder="🔍 Pretraži termine po imenu klijenta...">
+                </div>
+                <div id="terminLista" class="card-container"></div>
+            </section>
+
+            <section id="sekcija-napredak" class="admin-section" style="display:none;">
+                <h1>📈 Praćenje Napretka</h1>
+                <form id="napredakForm" class="card-form">
+                    <div class="form-grid">
+                        <div style="grid-column: span 2;">
+                            <label for="korisnikNapredak">Izaberi klijenta:</label>
+                            <select id="korisnikNapredak" required></select>
+                        </div>
+                        <div>
+                            <label for="tezinaNapredak">Trenutna težina (kg):</label>
+                            <input type="number" id="tezinaNapredak" placeholder="npr. 85.5" step="0.1" required>
+                        </div>
+                        <div>
+                            <label for="zeljenaTezinaNapredak">Cilj (kg):</label>
+                            <input type="number" id="zeljenaTezinaNapredak" placeholder="npr. 75.0" step="0.1">
+                        </div>
+                        <div>
+                            <label for="obimNapredak">Obim struka (cm):</label>
+                            <input type="number" id="obimNapredak" placeholder="npr. 92" step="0.1">
+                        </div>
+                        <div>
+                            <label for="datumNapredak">Datum merenja:</label>
+                            <input type="date" id="datumNapredak" required>
+                        </div>
+                        <div style="grid-column: span 2;">
+                            <label for="napomenaNapredak">Napomena trenera:</label>
+                            <textarea id="napomenaNapredak" placeholder="Unesi zapažanja o ishrani ili treningu..."></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary" style="margin-top: 20px;">📈 Sačuvaj Merenje</button>
+                </form>
+
+                <hr style="margin: 40px 0; border: 0; border-top: 1px solid rgba(255,255,255,0.1);">
+                
+                <div class="search-container" style="margin-bottom: 20px;">
+                    <input type="text" id="pretragaNapretka" placeholder="🔍 Pretraži istoriju napretka po imenu klijenta...">
+                </div>
+                <div class="slider-okvir">
+    <div id="napredakLista" class="slider-kontejner">
+        </div>
+
+            </section>
+
+          <section id="sekcija-blog" class="admin-section" style="display:none; width:100%; position:relative; margin-top:0 !important; padding-top:10px;">
+    <h1 style="text-align: center; margin-bottom: 20px;">📝 Upravljanje Blogovima</h1>
+    <form id="blogForm" class="card-form modern-form" style="margin: 0 auto; max-width: 800px; background: rgba(255,255,255,0.05); padding: 25px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.1);">
+        <div class="form-grid">
+            <input type="text" id="naslov" placeholder="Naslov bloga" required style="grid-column: span 2;">
+            <input type="text" id="blogSlika" placeholder="URL slike (npr. sa Unsplash-a)">
+            <select id="blogTag">
+                <option value="Fitness">Fitness</option>
+                <option value="Ishrana">Ishrana</option>
+                <option value="Zdravlje">Zdravlje</option>
+                <option value="Trening">Trening</option>
+            </select>
+            <textarea id="kratakopis" placeholder="Kratak opis (privuci čitaoce...)" style="grid-column: span 2; min-height: 60px;"></textarea>
+            <textarea id="tekst" placeholder="Glavni sadržaj vašeg bloga..." style="grid-column: span 2; min-height: 150px;"></textarea>
+        </div>
+        <button type="submit" class="btn-primary" style="margin-top: 20px; width: 100%;">🚀 Objavi na portalu</button>
+    </form>
+    <h2 style="margin-top: 40px; text-align: center;">Pregled objavljenih blogova</h2>
+    <div id="blogLista" class="blog-grid"></div>
+</section>
+
+           <section id="sekcija-profil" class="admin-section" style="display:none; width:100%; position:relative; margin-top: 0 !important; padding-top:10px;">
+    <h1 style="text-align: center; margin-bottom: 20px;">⚙️ Podešavanja Profila</h1>
+    <form id="profilForm" class="card-form" style="margin: 0 auto; max-width: 800px; background: rgba(255,255,255,0.05); padding: 25px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.1);">
+        <div class="form-grid">
+            <div><label>Ime:</label><input type="text" id="mojeIme" required></div>
+            <div><label>Prezime:</label><input type="text" id="mojePrezime" required></div>
+            <div><label>Email:</label><input type="email" id="mojEmail" required></div>
+            <div><label>Iskustvo:</label><input type="text" id="mojeIskustvo" placeholder="npr. 5 godina"></div>
+            <div style="grid-column: span 2;">
+                <label>Sertifikati:</label>
+                <input type="text" id="mojiSertifikati" placeholder="Sertifikat 1, Sertifikat 2">
+            </div>
+            <div style="grid-column: span 2;">
+                <label>Nova Lozinka:</label>
+                <input type="password" id="mojaLozinka" placeholder="Ostavi prazno ako ne menjaš">
+            </div>
+        </div>
+        <button type="submit" class="btn-primary" style="margin-top: 20px; width: 100%;">✅ Sačuvaj izmene</button>
+        <hr style="margin: 30px 0; border-color: rgba(255,255,255,0.1)">
+        <button type="button" onclick="obrisiMojProfil()" class="btn-delete" style="width: 100%; background: #ff4b2b; color: white; border:none; padding:12px; border-radius:8px; cursor:pointer; font-weight:bold;">🗑️ OBRIŠI MOJ TRENERSKI PROFIL</button>
+    </form>
+</section>
+        </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="trener_script.js"></script>

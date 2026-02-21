@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitPro | Management System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="admin-layout">
+    <aside class="sidebar">
+        <div class="logo-box">
+            <h2>FIT<span>PRO</span></h2>
+        </div>
+        <nav class="side-nav">
+            <button onclick="prikaziSekciju('sekcija-pocetna'); window.scrollTo({top: 0, behavior: 'smooth'})" class="nav-btn active">🏠 Početna</button>
+            
+            <button onclick="skrolujDo('usluge-naslov')" class="nav-btn">📋 Usluge</button>
+            <button onclick="skrolujDo('blog-naslov')" class="nav-btn">✍️ Blog</button>
+            <button onclick="skrolujDo('treneri-naslov-pocetna')" class="nav-btn">🏋️ Treneri</button>
+            
+            
+            <hr class="sidebar-divider">
+            <button id="profilBtn" onclick="idiNaMojProfil()" class="nav-btn" style="display:none;">👤 Moj profil</button>
+            <button id="logoutBtn" onclick="odjaviSe()" class="nav-btn btn-logout" style="display:none;">🚪 Odjavi se</button>
+        </nav>
+    </aside>
+
+    <main class="content-area">
+        <header class="top-bar">
+            <h1 id="naslov-sekcije">Dobrodošli</h1>
+            <div id="prijavljenKorisnik" class="user-info-chip">👤 Gost</div>
+        </header>
+
+        <section id="sekcija-pocetna" class="admin-section">
+            <div class="hero-card">
+                <h1>Dobrodošli u FIT<span>PRO</span></h1>
+                <p>Vaša all-in-one platforma za fitness menadžment. Pratite treninge, napredak i budite u toku sa najnovijim savetima.</p>
+                <div class="hero-actions" id="heroAuth">
+                    <a href="login.html" class="btn-hero login">🔐 Prijavi se</a>
+                    <a href="register.html" class="btn-hero reg">📝 Registracija</a>
+                </div>
+            </div>
+
+            <div class="leaderboard-container" style="margin-top: 30px;">
+                <div class="info-box" style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">
+                        <h3 style="color: var(--accent); margin: 0; font-size: 1.5rem; display: flex; align-items: center; gap: 12px;">
+                            🏆 Lideri Teretane <span style="font-size: 0.8rem; font-weight: normal; opacity: 0.5; background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 20px; color: #fff;">TOP 5</span>
+                        </h3>
+                    </div>
+                    <div id="rangListaPrikaz">
+                        <p style="text-align: center; opacity: 0.5; padding: 20px;">Učitavanje rang liste...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="usluge-naslov" style="margin-top: 60px; padding-top: 20px;">
+                <h2 style="color: var(--accent); margin-bottom: 25px; text-align: center;">🏋️ Naše Usluge</h2>
+                <div id="uslugaLista" class="data-grid"></div> 
+                <div id="uslugaPaginacija" class="pagination-container"></div>
+            </div>
+
+            <div id="blog-naslov" style="margin-top: 60px; padding-top: 20px;">
+                <h2 style="color: var(--accent); text-align: center;">✍️ Najnovije sa Bloga</h2>
+                <div class="filter-container">
+                    <button class="filter-btn active" onclick="filtrirajBlogove('Sve')">Sve</button>
+                    <button class="filter-btn" onclick="filtrirajBlogove('Zdravlje')">Zdravlje</button>
+                    <button class="filter-btn" onclick="filtrirajBlogove('Fitness')">Fitness</button>
+                    <button class="filter-btn" onclick="filtrirajBlogove('Ishrana')">Ishrana</button>
+                    <button class="filter-btn" onclick="filtrirajBlogove('Trening')">Trening</button>
+                </div>
+                <ul id="blogLista" class="data-grid"></ul>
+                <div id="blogPaginacija" style="display: flex; justify-content: center; align-items: center; margin-top: 40px; padding-bottom: 20px;"></div>
+            </div>
+
+            <div id="treneri-naslov-pocetna" style="margin-top: 60px; padding-top: 20px;">
+                <h2 style="color: var(--accent); text-align: center; margin-bottom: 25px;">🏋️ Naš Tim Trenera</h2>
+                <div id="trenerListaPocetna" class="data-grid">
+                    </div>
+            </div>
+        </section>
+
+        <section id="sekcija-treneri-admin" class="admin-section" style="display:none;">
+            <div class="card-form">
+                <h3>Dodaj / Izmeni Trenera</h3>
+                <form id="trenerForm">
+                    <input type="hidden" id="trenerId_hidden">
+                    <div class="form-grid">
+                        <input type="text" id="trenerIme" placeholder="Ime trenera" required>
+                        <input type="text" id="trenerPrezime" placeholder="Prezime trenera" required>
+                        <input type="text" id="trenerSpecijalnost" placeholder="Specijalnost">
+                        <input type="text" id="trenerSlika" placeholder="URL slike">
+                        <textarea id="trenerBiografija" placeholder="Kratka biografija" style="grid-column: span 2; background: rgba(255,255,255,0.05); color: white; border-radius: 8px; padding: 10px; border: 1px solid rgba(255,255,255,0.1);"></textarea>
+                    </div>
+                    <div class="button-group" style="margin-top: 15px;">
+                        <button type="submit" class="btn-primary">Sačuvaj Trenera</button>
+                        <button type="button" onclick="this.form.reset()" class="btn-outline">Resetuj</button>
+                    </div>
+                </form>
+            </div>
+            <div style="margin-top: 30px;">
+                <h2 style="color: var(--accent);">📋 Lista svih trenera (Admin)</h2>
+                <div id="trenerListaAdmin" class="data-grid"></div>
+            </div>
+        </section>
+
+        <section id="sekcija-termini" class="admin-section" style="display:none;">
+            <h2 style="color: var(--accent); margin-bottom: 25px;">📅 Moji Zakazani Termini</h2>
+            <ul id="terminLista" class="data-grid"></ul>
+        </section>
+
+        <section id="sekcija-napredak" class="admin-section" style="display:none;">
+            <h2 style="color: var(--accent); margin-bottom: 25px;">📈 Praćenje Napretka</h2>
+            <div id="napredakPrikaz" class="info-box">
+                <p style="opacity: 0.5;">Učitavanje podataka o napretku...</p>
+            </div>
+        </section>
+
+        <section id="sekcija-korisnici" class="admin-section" style="display:none;">
+            <div class="card-form">
+                <h3>Dodaj / Izmeni Korisnika</h3>
+                <form id="korisnikForm">
+                    <input type="hidden" id="korisnikId">
+                    <div class="form-grid">
+                        <input type="text" id="ime" placeholder="Ime" required>
+                        <input type="text" id="prezime" placeholder="Prezime" required>
+                        <input type="email" id="email" placeholder="Email" required>
+                        <input type="password" id="password" placeholder="Nova lozinka">
+                        <select id="ulogaKorisnika">
+                            <option value="korisnik">Uloga: Korisnik</option>
+                            <option value="trener">Uloga: Trener</option>
+                        </select>
+                        <input type="number" id="visina" placeholder="Visina (cm)">
+                        <input type="number" id="tezina" placeholder="Težina (kg)">
+                        <select id="trenerId" name="trenerId"></select>
+                        <select id="tipClanarine">
+                            <option value="">-- Tip članarine --</option>
+                            <option value="basic">Basic</option>
+                            <option value="premium">Premium</option>
+                            <option value="pro">Pro</option>
+                        </select>
+                    </div>
+                    <div class="button-group" style="margin-top: 20px;">
+                        <button type="submit" class="btn-primary">Sačuvaj</button>
+                        <button type="button" onclick="resetujKorisnikFormu()" class="btn-outline">Resetuj</button>
+                    </div>
+                </form>
+            </div>
+            <ul id="korisnikLista" class="data-grid"></ul>
+        </section>
+    </main>
+</div>
+
+<script src="script.js"></script>
+<script>
+    function skrolujDo(id) {
+        prikaziSekciju('sekcija-pocetna');
+        const element = document.getElementById(id);
+        if (element) {
+            element.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const user = JSON.parse(localStorage.getItem('user'));
+        const logoutBtn = document.getElementById('logoutBtn');
+        const profilBtn = document.getElementById('profilBtn');
+        const heroAuth = document.getElementById('heroAuth');
+        const userInfo = document.getElementById('prijavljenKorisnik');
+
+        if (user) {
+            if(logoutBtn) logoutBtn.style.display = 'block';
+            if(profilBtn) profilBtn.style.display = 'block';
+            if(heroAuth) heroAuth.style.display = 'none';
+            if(userInfo) userInfo.innerText = `👤 ${user.ime} (${user.uloga})`;
+            
+            // Sakrij admin dugmiće ako nije trener
+            if (user.uloga !== 'trener') {
+                document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+            } else {
+                document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'block');
+            }
+        } else {
+            // Gost podešavanja
+            if(logoutBtn) logoutBtn.style.display = 'none';
+            if(heroAuth) heroAuth.style.display = 'flex';
+            document.querySelectorAll('.admin-only, .auth-only').forEach(el => el.style.display = 'none');
+        }
+    });
+</script>
+</body>
+</html>
