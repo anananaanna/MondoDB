@@ -5,7 +5,7 @@ const terminSchema = new mongoose.Schema({
     trenerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Trener', required: true },
     uslugaId: { type: mongoose.Schema.Types.ObjectId, ref: 'Usluga', required: true },
     datum: { type: Date, required: true },
-    vreme: { type: String, required: true }, // npr. "12:30"
+    vreme: { type: String, required: true }, 
     napomena: { type: String },
     status: { type: String, enum: ['Zakazano', 'Završeno', 'Otkazano'], default: 'Zakazano' }
 }, { timestamps: true });

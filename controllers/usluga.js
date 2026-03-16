@@ -1,7 +1,5 @@
 import Usluga from "../models/Usluga.js";
 
-// GET sve usluge
-// GET sve usluge
 export const getUsluge = async (req, res) => {
   try {
     const usluge = await Usluga.find();
@@ -11,7 +9,6 @@ export const getUsluge = async (req, res) => {
   }
 };
 
-// GET usluga po ID
 export const getUslugaById = async (req, res) => {
   try {
     const usluga = await Usluga.findById(req.params.id);
@@ -22,7 +19,6 @@ export const getUslugaById = async (req, res) => {
   }
 };
 
-// POST nova usluga
 export const createUsluga = async (req, res) => {
   try {
     const novaUsluga = new Usluga(req.body);
@@ -33,7 +29,6 @@ export const createUsluga = async (req, res) => {
   }
 };
 
-// PUT izmena usluge
 export const updateUsluga = async (req, res) => {
   try {
     const updatedUsluga = await Usluga.findByIdAndUpdate(req.params.id, req.body, { new: true });
@@ -44,7 +39,6 @@ export const updateUsluga = async (req, res) => {
   }
 };
 
-// DELETE usluga
 export const deleteUsluga = async (req, res) => {
   try {
     const usluga = await Usluga.findByIdAndDelete(req.params.id);
@@ -55,11 +49,9 @@ export const deleteUsluga = async (req, res) => {
   }
 };
 
-// GET usluge koje su skuplje od određene cene
-// OBAVEZNO dodaj reč 'export' na početku!
+
 export const getSkupeUsluge = async (req, res) => {
     try {
-        // Mora biti find({ polje: { $operator: vrednost } })
         const skupe = await Usluga.find({ cena: { $gt: 5000 } }); 
         res.status(200).json(skupe);
     } catch (err) {

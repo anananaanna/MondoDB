@@ -176,14 +176,12 @@
             if(heroAuth) heroAuth.style.display = 'none';
             if(userInfo) userInfo.innerText = `👤 ${user.ime} (${user.uloga})`;
             
-            // Sakrij admin dugmiće ako nije trener
             if (user.uloga !== 'trener') {
                 document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
             } else {
                 document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'block');
             }
         } else {
-            // Gost podešavanja
             if(logoutBtn) logoutBtn.style.display = 'none';
             if(heroAuth) heroAuth.style.display = 'flex';
             document.querySelectorAll('.admin-only, .auth-only').forEach(el => el.style.display = 'none');

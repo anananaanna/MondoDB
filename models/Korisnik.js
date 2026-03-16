@@ -18,15 +18,15 @@ const KorisnikSchema = new mongoose.Schema({
     prezime: { type: String, required: true },
     email: { type: String, required: true, unique: true },
 
-    // --- OVO DODAJEMO ZA LOGIN ---
-    password: { type: String, required: true }, // NOVO: Ovde ide kriptovana lozinka
-    uloga: { type: String, enum: ["korisnik", "trener"], default: "korisnik" }, // NOVO: Da znamo ko ulazi
+
+    password: { type: String, required: true }, 
+    uloga: { type: String, enum: ["korisnik", "trener"], default: "korisnik" }, 
     // -----------------------------
     visina: Number,
     tezina: Number,
     zeljenaTezina: Number,
     trenerId: { type: mongoose.Schema.Types.ObjectId, ref: "Trener" },
-    usluge: [{ type: mongoose.Schema.Types.ObjectId, ref: "Usluga" }], // dodat
+    usluge: [{ type: mongoose.Schema.Types.ObjectId, ref: "Usluga" }], 
     clanarina: ClanarinaSchema,
     napredak: [NapredakSchema],
     probniTrening: { type: Boolean, default: false },

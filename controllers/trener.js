@@ -1,7 +1,6 @@
 import Trener from "../models/Trener.js";
 import Korisnik from "../models/Korisnik.js";
 
-// GET svi treneri
 export const getTreneri = async (req, res) => {
   try {
     const treneri = await Trener.find();
@@ -11,7 +10,6 @@ export const getTreneri = async (req, res) => {
   }
 };
 
-// GET trener po ID
 export const getTrenerById = async (req, res) => {
   try {
     const trener = await Trener.findById(req.params.id);
@@ -22,7 +20,6 @@ export const getTrenerById = async (req, res) => {
   }
 };
 
-// POST novi trener
 export const createTrener = async (req, res) => {
   try {
     const noviTrener = new Trener(req.body);
@@ -33,7 +30,6 @@ export const createTrener = async (req, res) => {
   }
 };
 
-// PUT izmena trenera
 export const updateTrener = async (req, res) => {
   try {
     const updatedTrener = await Trener.findByIdAndUpdate(req.params.id, req.body, { new: true });
@@ -44,18 +40,15 @@ export const updateTrener = async (req, res) => {
   }
 };
 
-// DELETE trener
 export const deleteTrener = async (req, res) => {
   try {
     const trenerIdZaBrisanje = req.params.id;
 
-    // 1. Prvo očistimo referencu kod svih korisnika koji su imali ovog trenera
     await Korisnik.updateMany(
       { trenerId: trenerIdZaBrisanje },
       { $set: { trenerId: null } }
     );
 
-    // 2. Obrišemo samog trenera
     const trener = await Trener.findByIdAndDelete(trenerIdZaBrisanje);
 
     if (!trener) return res.status(404).json({ message: "Trener nije pronađen" });

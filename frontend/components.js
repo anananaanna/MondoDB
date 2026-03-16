@@ -1,6 +1,4 @@
-/* --- COMPONENTS.JS --- */
 
-// Funkcija koja kreira Header (Navigaciju)
 function loadHeader() {
     if (window.location.pathname.includes('trener_panel.html') || 
         window.location.pathname.includes('korisnik_panel.html')) return;
@@ -29,7 +27,7 @@ function loadHeader() {
     document.body.prepend(header);
 }
 
-// Funkcija za Sidebar
+
 function loadSidebar() {
     const sidebarContainer = document.getElementById('sidebar-container');
     if (!sidebarContainer) return;
@@ -46,7 +44,6 @@ function loadSidebar() {
             <a href="trener_blog.html" class="nav-btn">📝 Upravljaj Blogom</a>
         `;
     } else {
-        // KORISNIK - Koristimo javascript:void(0) da sprečimo osvežavanje stranice
         menuItems = `
             <a href="javascript:void(0)" class="nav-btn" onclick="prikaziSekciju('sekcija-dashboard')">🏠 Moj Dashboard</a>
             <a href="javascript:void(0)" class="nav-btn" onclick="prikaziSekciju('sekcija-termini')">💪 Moji Termini</a>
@@ -70,7 +67,6 @@ function loadSidebar() {
     `;
 }
 
-// Funkcija za odjavu
 window.logout = function() {
     localStorage.removeItem('user');
     window.location.href = 'login.html';

@@ -1,4 +1,3 @@
-// --- KONSTANTE I API RUTE ---
 const korisnikApiUrl = "http://localhost:8800/api/korisnici";
 const terminApiUrl = "http://localhost:8800/api/termini";
 const uslugaApiUrl = "http://localhost:8800/api/usluge";
@@ -9,13 +8,12 @@ const trenerApiUrl = "http://localhost:8800/api/treneri";
 const ulogovanKorisnik = JSON.parse(localStorage.getItem('user'));
 let mojTrenerProfilId = null; 
 
-let prikazanoBlogova = 3; // Početni broj blogova
+let prikazanoBlogova = 3; 
 let sviBlogovi = [];
 
-let prikazanoTermina = 3; // Broj termina koji se inicijalno vidi
-let sviMojiTermini = [];  // Ovde ćemo čuvati sve termine nakon fetch-a
+let prikazanoTermina = 3; 
+let sviMojiTermini = [];  
 
-// --- INICIJALIZACIJA ---
 document.addEventListener('DOMContentLoaded', async () => {
     if (!ulogovanKorisnik || ulogovanKorisnik.uloga !== 'trener') {
         window.location.href = 'login.html';
@@ -60,7 +58,6 @@ async function osveziSve() {
     }
 }
 
-// --- 1. POPUNJAVANJE SELECT POLJA ---
 async function popuniSelecte() {
     try {
         const [resK, resU] = await Promise.all([fetch(korisnikApiUrl), fetch(uslugaApiUrl)]);
@@ -82,7 +79,6 @@ async function popuniSelecte() {
     } catch (err) { console.error(err); }
 }
 
-// --- 2. KLIJENTI ---
 async function getMojiKlijenti() {
     try {
         const resK = await fetch(korisnikApiUrl);
@@ -95,7 +91,6 @@ async function getMojiKlijenti() {
         
         const listaElement = document.getElementById("korisnikLista");
         
-        // DODAJ OVO: Osiguravamo da kontejner dozvoljava velike kartice
         listaElement.style.display = "flex";
         listaElement.style.flexWrap = "wrap";
         listaElement.style.gap = "30px";
@@ -106,7 +101,6 @@ async function getMojiKlijenti() {
                 .filter(n => String(n.korisnikId?._id || n.korisnikId) === String(k._id))
                 .sort((a, b) => new Date(a.datum) - new Date(b.datum));
 
-            // Logika za Badge
             let badgeHtml = "";
             if (merenjaKlijenta.length >= 2) {
                 const razlika = (merenjaKlijenta[0].tezina - merenjaKlijenta[merenjaKlijenta.length - 1].tezina).toFixed(1);
@@ -114,7 +108,6 @@ async function getMojiKlijenti() {
                 else if (razlika < 0) badgeHtml = `<span style="background: #e67e22; color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; box-shadow: 0 4px 10px rgba(230, 126, 34, 0.3);">💪 +${Math.abs(razlika)} kg</span>`;
             }
 
-            // Logika za Progres Bar (Cilj)
             let progresHtml = "";
             const cilj = k.zeljenaTezina;
             if (cilj && merenjaKlijenta.length > 0) {
@@ -136,7 +129,6 @@ async function getMojiKlijenti() {
                 `;
             }
 
-            // VRAĆAMO VELIKU KARTICU (min-width: 380px umesto 320px)
             return `
             <div class="card" style="min-width: 380px; padding: 25px; position: relative; background: rgba(20, 20, 20, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px;">
                 <div style="position: absolute; top: 20px; right: 20px;">${badgeHtml}</div>
@@ -160,7 +152,6 @@ async function getMojiKlijenti() {
             </div>`;
         }).join("");
 
-        // Crtanje grafikona ostaje isto
         moji.forEach(k => {
             const merenja = savNapredak.filter(n => String(n.korisnikId?._id || n.korisnikId) === String(k._id));
             if (merenja.length > 0) setTimeout(() => inicijalizujGrafikon(k._id, merenja), 100);
@@ -168,7 +159,7 @@ async function getMojiKlijenti() {
 
     } catch (err) { console.error(err); }
 }
-// --- 3. TERMINI ---
+
 const terminForm = document.getElementById("terminForm");
 if(terminForm) {
     terminForm.addEventListener("submit", async (e) => {
@@ -189,7 +180,6 @@ if(terminForm) {
                 body: JSON.stringify(podaci)
             });
 
-            // Čitamo odgovor servera bez obzira da li je 200 ili 400
             const rezultat = await res.json();
 
             if (res.ok) { 
@@ -197,8 +187,7 @@ if(terminForm) {
                 terminForm.reset(); 
                 getTermini(); 
             } else {
-                // Ako server vrati grešku (npr. zbog razmaka manjeg od 1h)
-                // Prikazujemo poruku koju smo poslali sa backenda
+
                 alert("⚠️ " + (rezultat.error || rezultat.message || "Termin je zauzet ili neispravan"));
             }
         } catch (err) {
@@ -211,17 +200,26 @@ async function getTermini() {
     try {
         const res = await fetch(terminApiUrl);
         const termini = await res.json();
-        
-        // 1. Filtriramo i sortiramo (ostaje tvoja logika)
-        sviTerminiPodaci = termini.filter(t => 
-            String(t.trenerId?._id || t.trenerId) === String(mojTrenerProfilId) && t.korisnikId
-        ).sort((a, b) => {
-            const dateA = new Date(a.datum + 'T' + a.vreme);
-            const dateB = new Date(b.datum + 'T' + b.vreme);
-            return dateA - dateB;
-        });
+        const filterEl = document.getElementById("statusFilter");
+        const filterVrednost = filterEl ? filterEl.value : "svi";
 
-        // Pozivamo funkciju za crtanje
+        sviTerminiPodaci = termini
+            .filter(t => {
+
+                const jeMojTermin = String(t.trenerId?._id || t.trenerId) === String(mojTrenerProfilId);
+                const statusIzBaze = t.status ? t.status.toLowerCase() : "zakazano"; 
+                const odgovaraFilteru = (filterVrednost === "svi") || (statusIzBaze === filterVrednost.toLowerCase());
+
+                
+                
+                return jeMojTermin && t.korisnikId && odgovaraFilteru;
+            })
+            .sort((a, b) => {
+                const dateA = new Date(a.datum + 'T' + a.vreme);
+                const dateB = new Date(b.datum + 'T' + b.vreme);
+                return dateB - dateA; 
+            });
+
         renderujTermine();
     } catch (err) {
         console.error("Greška pri učitavanju termina:", err);
@@ -231,8 +229,6 @@ async function getTermini() {
 function renderujTermine() {
     const listaElement = document.getElementById("terminLista");
     if (!listaElement) return;
-
-    // Uzimamo samo onoliko termina koliko je dozvoljeno (slice)
     const trenutniPrikaz = sviTerminiPodaci.slice(0, prikazanoTermina);
 
     listaElement.style.display = "grid";
@@ -283,17 +279,20 @@ function renderujTermine() {
 
                 ${t.napomena ? `<p style="font-size: 0.85rem; color: #888; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 5px;">📝 ${t.napomena}</p>` : ''}
 
-                ${!jeOtkazan ? `
+                ${(status !== 'otkazano' && status !== 'Završeno') ? `
                     <button onclick="otkaziTermin('${t._id}', '${t.korisnikId?._id}')" class="btn-delete" style="
                         width: 100%; padding: 10px; margin-top: 10px; background: rgba(231, 76, 60, 0.1); 
                         border: 1px solid #e74c3c; color: #e74c3c; border-radius: 8px; cursor: pointer; transition: 0.3s;
                     ">Otkaži termin</button>
-                ` : '<p style="text-align:center; color:#888; font-style:italic; font-size:0.8rem; margin-top:10px;">Ovaj termin je storniran</p>'}
+                ` : `
+                    <p style="text-align:center; color:#888; font-style:italic; font-size:0.8rem; margin-top:10px;">
+                        ${status === 'Završeno' ? 'Termin je završen' : 'Termin je otkazan'}
+                    </p>
+                `}
             </div>
         </div>`;
     }).join("");
 
-    // Dodavanje dugmeta "Učitaj još" ispod liste
     upravljajDugmetomZaTermine();
 }
 
@@ -305,10 +304,10 @@ function upravljajDugmetomZaTermine() {
         if (!btn) {
             btn = document.createElement("button");
             btn.id = "loadMoreTerminiBtn";
-            btn.className = "btn-save"; // Koristi tvoju postojeću klasu za stil
+            btn.className = "btn-save"; 
             btn.style.cssText = "display: block; margin: 30px auto; padding: 12px 30px; border-radius: 50px; cursor: pointer;";
             btn.onclick = window.ucitajJosTermina;
-            listaElement.after(btn); // Stavlja dugme odmah ISPOD liste
+            listaElement.after(btn); 
         }
         btn.innerText = `Prikaži još termina (${sviTerminiPodaci.length - prikazanoTermina} preostalo)`;
         btn.style.display = "block";
@@ -317,12 +316,11 @@ function upravljajDugmetomZaTermine() {
     }
 }
 
-// Funkcija koju dugme poziva
 window.ucitajJosTermina = () => {
-    prikazanoTermina += 3; // Povećava broj za još 3
-    renderujTermine(); // Ponovo iscrtava listu sa novim brojem
+    prikazanoTermina += 3; 
+    renderujTermine(); 
 };
-// --- 4. NAPREDAK ---
+
 const napredakForm = document.getElementById("napredakForm");
 if(napredakForm) {
     napredakForm.addEventListener("submit", async (e) => {
@@ -349,7 +347,6 @@ async function getNapredak() {
         const data = await res.json();
         const lista = document.getElementById("napredakLista");
 
-        // Filtriranje da trener vidi samo svoje klijente
         let moji = data.filter(n => {
             const tIdDirect = n.trenerId?._id || n.trenerId;
             const tIdDeep = n.korisnikId?.trenerId?._id || n.korisnikId?.trenerId;
@@ -365,7 +362,6 @@ async function getNapredak() {
 
         const meseci = ["JAN", "FEB", "MAR", "APR", "MAJ", "JUN", "JUL", "AVG", "SEP", "OKT", "NOV", "DEC"];
 
-        // 1. STILOVI I STRUKTURA SLIDERA
         lista.innerHTML = ` 
         <style>
             #napredakLista {
@@ -459,14 +455,12 @@ async function getNapredak() {
     }
 }
 
-// --- 5. BLOGOVI (VRAĆENO NA ORIGINAL) ---
 const blogForm = document.getElementById("blogForm");
-// Nađi tvoj postojeći listener i zameni ga ovim:
 if(blogForm) {
     blogForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         
-        const editId = blogForm.getAttribute("data-edit-id"); // Proveravamo da li editujemo
+        const editId = blogForm.getAttribute("data-edit-id"); 
         
         const blogPodaci = {
             naslov: document.getElementById("naslov").value,
@@ -479,14 +473,12 @@ if(blogForm) {
 
         let res;
         if (editId) {
-            // PUT metoda za ažuriranje
             res = await fetch(`${blogApiUrl}/${editId}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(blogPodaci)
             });
         } else {
-            // POST metoda za novi blog
             res = await fetch(blogApiUrl, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -497,9 +489,9 @@ if(blogForm) {
         if (res.ok) {
             alert(editId ? "Blog izmenjen!" : "Blog objavljen!");
             blogForm.reset();
-            blogForm.removeAttribute("data-edit-id"); // Resetuj ID
+            blogForm.removeAttribute("data-edit-id");
             const submitBtn = blogForm.querySelector("button[type='submit']");
-            if(submitBtn) submitBtn.innerText = "Objavi Blog"; // Vrati tekst dugmeta
+            if(submitBtn) submitBtn.innerText = "Objavi Blog"; 
             getBlogs(); 
         }
     });
@@ -510,7 +502,6 @@ async function getBlogs() {
         const res = await fetch(blogApiUrl);
         sviBlogovi = await res.json();
         
-        // Sortiramo da najnoviji budu prvi
         sviBlogovi.sort((a, b) => new Date(b.createdAt || b.datum) - new Date(a.datum));
 
         renderujBlogove();
@@ -525,7 +516,6 @@ function renderujBlogove() {
 
     const trenutniPrikaz = sviBlogovi.slice(0, prikazanoBlogova);
 
-    // Kontejner stilovi
     lista.style.display = "flex";
     lista.style.flexWrap = "wrap";
     lista.style.justifyContent = "center";
@@ -630,13 +620,11 @@ function renderujBlogove() {
     lista.innerHTML = html;
 }
 
-// Funkcija koja se poziva na klik dugmeta
 window.ucitajJosBlogova = () => {
-    prikazanoBlogova += 3; // Povećavamo za još 3
-    renderujBlogove();     // Ponovo iscrtavamo listu
+    prikazanoBlogova += 3; 
+    renderujBlogove();     
 };
 
-// --- 6. PROFIL (POPRAVLJENO DA MENJA EMAIL U OBE TABELE) ---
 async function popuniProfilFormu() {
     if (!ulogovanKorisnik || !mojTrenerProfilId) return;
     document.getElementById("mojeIme").value = ulogovanKorisnik.ime || "";
@@ -661,8 +649,6 @@ if(profilForm) {
         const prezime = document.getElementById("mojePrezime").value.trim();
         const iskustvo = document.getElementById("mojeIskustvo").value;
         const sertifikatiRaw = document.getElementById("mojiSertifikati").value;
-
-        // Priprema podataka
         const podaciZaKorisnika = { ime, prezime, email: noviEmail };
         const pass = document.getElementById("mojaLozinka").value;
         if(pass) podaciZaKorisnika.password = pass;
@@ -672,14 +658,12 @@ if(profilForm) {
             prezime: prezime,
             email: noviEmail,
             iskustvo: iskustvo,
-            // Pretvaramo string u niz stringova kako šema zahteva
             sertifikati: sertifikatiRaw.split(',').map(s => s.trim()).filter(s => s !== "")
         };
 
         try {
             console.log("=== POKRETANJE UPDATE-A ===");
 
-            // 1. AŽURIRANJE KORISNIKA
             const resK = await fetch(`${korisnikApiUrl}/${ulogovanKorisnik._id}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
@@ -688,7 +672,6 @@ if(profilForm) {
             const rezultatK = await resK.json();
             console.log("Rezultat Korisnik:", rezultatK);
 
-            // 2. AŽURIRANJE TRENERA
             const resT = await fetch(`${trenerApiUrl}/${mojTrenerProfilId}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
@@ -699,7 +682,6 @@ if(profilForm) {
 
             if (resK.ok && resT.ok) {
                 alert("Sve je uspešno sačuvano!");
-                // OSVEŽAVAMO LOCALSTORAGE
                 const noviUser = { ...ulogovanKorisnik, ...podaciZaKorisnika };
                 localStorage.setItem('user', JSON.stringify(noviUser));
                 window.location.reload();
@@ -713,7 +695,6 @@ if(profilForm) {
     });
 }
 
-// --- POMOĆNE ---
 window.obrisiTermin = async (id) => {
     if (!confirm("Da li ste sigurni da želite da otkažete ovaj termin?")) return;
 
@@ -724,10 +705,12 @@ window.obrisiTermin = async (id) => {
         });
 
         if (res.ok) {
-            // Umjesto alert-a, možemo samo osvježiti listu za bolji UX
+
             await getTermini();
             console.log("Termin uspješno obrisan");
+
         } else {
+
             alert("Greška pri brisanju termina sa servera.");
         }
     } catch (err) {
@@ -739,7 +722,7 @@ window.obrisiNapredak = async (id) => {
     if (!confirm("Da li ste sigurni da želite da obrišete ovaj podatak o napretku?")) return;
 
     try {
-        console.log("Attempting to delete progress ID:", id); // Za proveru u konzoli
+        console.log("Attempting to delete progress ID:", id); 
         
         const res = await fetch(`${napredakApiUrl}/${id}`, {
             method: 'DELETE',
@@ -748,7 +731,7 @@ window.obrisiNapredak = async (id) => {
 
         if (res.ok) {
             alert("Uspešno obrisano!");
-            await getNapredak(); // Ovo je ključno da se lista osveži bez reloada cele stranice
+            await getNapredak(); 
         } else {
             const error = await res.json();
             alert("Server nije dozvolio brisanje: " + (error.message || "Nepoznata greška"));
@@ -762,7 +745,7 @@ window.prikaziSekciju = (id) => {
     const sveSekcije = document.querySelectorAll('.admin-section');
     
     sveSekcije.forEach(s => {
-        // Koristimo kombinaciju koja "ubija" svaki layout
+
         s.style.display = 'none';
         s.style.maxHeight = '0';
         s.style.margin = '0';
@@ -772,13 +755,12 @@ window.prikaziSekciju = (id) => {
 
     const selektovana = document.getElementById(id);
     if (selektovana) {
-        // Vraćamo aktivnu sekciju u život
+
         selektovana.style.display = 'block';
         selektovana.style.maxHeight = 'none';
-        selektovana.style.margin = ''; // Vraća na CSS vrednosti
-        selektovana.style.padding = ''; // Vraća na CSS vrednosti
+        selektovana.style.margin = ''; 
+        selektovana.style.padding = ''; 
         
-        // Resetujemo skrol na tri nivoa - odmah!
         window.scrollTo(0, 0);
         document.body.scrollTop = 0;
         document.documentElement.scrollTop = 0;
@@ -789,14 +771,13 @@ window.prikaziSekciju = (id) => {
         }
     }
 
-    // Sidebar active klasa
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
     const aktivniBtn = Array.from(document.querySelectorAll('.nav-btn'))
         .find(btn => btn.getAttribute('onclick')?.includes(id));
     if (aktivniBtn) aktivniBtn.classList.add('active');
 };
 function postaviPretragu() {
-    // 1. Pretraga u sekciji KLIJENTI
+
     const inputKlijenti = document.getElementById('pretragaKlijenta');
     if (inputKlijenti) {
         inputKlijenti.addEventListener('input', (e) => {
@@ -808,7 +789,7 @@ function postaviPretragu() {
         });
     }
 
-    // 2. Pretraga u sekciji TERMINI
+
     const inputTermini = document.getElementById('pretragaTermina');
     if (inputTermini) {
         inputTermini.addEventListener('input', (e) => {
@@ -820,13 +801,12 @@ function postaviPretragu() {
         });
     }
 
-    // 3. Pretraga u sekciji NAPREDAK (Ovo je ono što te mučilo!)
+
     const inputNapredak = document.getElementById('pretragaNapretka');
     if (inputNapredak) {
         inputNapredak.addEventListener('input', (e) => {
             const val = e.target.value.toLowerCase().trim();
             document.querySelectorAll('#napredakLista .napredak-card').forEach(card => {
-                // Koristimo data-klijent koji smo postavili u getNapredak()
                 const imeKlijenta = card.getAttribute('data-klijent') || "";
                 card.style.display = imeKlijenta.includes(val) ? "block" : "none";
             });
@@ -840,8 +820,7 @@ function inicijalizujGrafikon(canvasId, podaci) {
     const ctx = document.getElementById(`grafikon-${canvasId}`);
     if (!ctx) return;
 
-    // Sortiramo merenja po datumu (od najstarijeg ka najnovijem za grafikon)
-    const sortiraniPodaci = podaci.sort((a, b) => new Date(a.datum) - new Date(b.datum)).slice(-5); // Uzimamo zadnjih 5 merenja
+    const sortiraniPodaci = podaci.sort((a, b) => new Date(a.datum) - new Date(b.datum)).slice(-5); 
 
     new Chart(ctx, {
         type: 'line',
@@ -850,7 +829,7 @@ function inicijalizujGrafikon(canvasId, podaci) {
             datasets: [{
                 label: 'Težina (kg)',
                 data: sortiraniPodaci.map(p => p.tezina),
-                borderColor: '#3498db', // Boja tvoje teme
+                borderColor: '#3498db',
                 backgroundColor: 'rgba(52, 152, 219, 0.2)',
                 borderWidth: 2,
                 tension: 0.3,
@@ -862,7 +841,7 @@ function inicijalizujGrafikon(canvasId, podaci) {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { display: false } // Sakrivamo legendu jer je mala kartica
+                legend: { display: false } 
             },
             scales: {
                 y: { beginAtZero: false, display: true, ticks: { font: { size: 10 } } },
@@ -881,7 +860,6 @@ window.obrisiBlog = async (id) => {
 
         if (res.ok) {
             alert("Blog je uspešno obrisan!");
-            // Ponovo povlačimo podatke sa servera da osvežimo listu
             await getBlogs(); 
         } else {
             alert("Greška pri brisanju bloga.");
@@ -892,26 +870,21 @@ window.obrisiBlog = async (id) => {
 };
 
 window.pripremiUrediBlog = (id) => {
-    // 1. Pronađi blog u našem nizu sviBlogovi
     const blog = sviBlogovi.find(b => b._id === id);
     if (!blog) return;
 
-    // 2. Popuni formu podacima tog bloga
     document.getElementById("naslov").value = blog.naslov;
     document.getElementById("blogSlika").value = blog.slika;
     document.getElementById("blogTag").value = blog.tagovi;
     document.getElementById("kratakopis").value = blog.kratakopis;
     document.getElementById("tekst").value = blog.tekst;
 
-    // 3. Promeni ponašanje submit dugmeta ili zapamti ID
-    // Najlakši trik: dodajemo data-edit-id na formu
+
     const form = document.getElementById("blogForm");
     form.setAttribute("data-edit-id", id);
     
-    // Skroluj do forme da trener vidi da se nešto desilo
     form.scrollIntoView({ behavior: 'smooth' });
     
-    // Opciono: promeni tekst dugmeta na formi
     const submitBtn = form.querySelector("button[type='submit']");
     if(submitBtn) submitBtn.innerText = "Sačuvaj izmene";
 };
@@ -928,7 +901,6 @@ async function obrisiMojProfil() {
 
         if (res.ok) {
             alert("Profil uspešno obrisan. Bićete odjavljeni.");
-            // Opciono: Možeš ovde i korisnički nalog da mu obrišeš ako želiš potpunu destrukciju
             odjaviSe();
         }
     } catch (err) {
@@ -936,13 +908,12 @@ async function obrisiMojProfil() {
     }
 }
 
-// --- FUNKCIJA ZA BRISANJE TERMINA ---
 async function otkaziTermin(terminId) {
-    // 1. Potvrda brisanja
+
     if (!confirm("Da li sigurno želite da trajno obrišete ovaj termin? Podatak će biti uklonjen i kod klijenta.")) return;
 
     try {
-        // 2. Slanje DELETE zahteva na backend
+
         const res = await fetch(`${terminApiUrl}/${terminId}`, {
             method: "DELETE"
         });
@@ -950,13 +921,9 @@ async function otkaziTermin(terminId) {
         if (res.ok) {
             alert("✅ Termin je uspešno obrisan.");
             
-            // 3. Osvežavamo lokalne podatke i ponovo iscrtavamo listu
-            // Ovo će ukloniti termin sa ekrana trenera bez reload-a cele stranice
             sviTerminiPodaci = sviTerminiPodaci.filter(t => t._id !== terminId);
             renderujTermine();
-            
-            // Opciono: ako želiš da budeš siguran da je sve sinhronizovano sa bazom
-            // await getTermini(); 
+
         } else {
             const errData = await res.json();
             alert("❌ Greška pri brisanju: " + (errData.error || "Nepoznata greška"));
@@ -967,5 +934,4 @@ async function otkaziTermin(terminId) {
     }
 }
 
-// Obavezno dodaj na window objekat da bi HTML onclick mogao da je nađe
 window.otkaziTermin = otkaziTermin;

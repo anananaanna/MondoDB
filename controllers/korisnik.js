@@ -6,8 +6,8 @@ import bcrypt from "bcryptjs";
 export const vratiKorisnike = async (req, res) => {
     try {
     const korisnici = await Korisnik.find()
-                                    .populate("trenerId")   // ubacuje detalje o treneru
-                                    .populate("usluge");    // ubacuje detalje o uslugama
+                                    .populate("trenerId")   
+                                    .populate("usluge");    
 
         res.status(200).json(korisnici);
     } catch (err) {
@@ -18,8 +18,6 @@ export const vratiKorisnike = async (req, res) => {
 export const dodajKorisnika = async (req, res) => {
     try {
         const podaci = req.body;
-
-        // Gledamo šta je stiglo sa frontenda (tipClanarine)
         const nazivPaketa = podaci.tipClanarine || "Standard"; 
         const cenaPaketa = nazivPaketa === "PREMIUM" ? 3500 : 2500;
 
@@ -30,12 +28,11 @@ export const dodajKorisnika = async (req, res) => {
             datumKraja: new Date(new Date().setMonth(new Date().getMonth() + 1))
         };
         
-        // Ako trener dodaje klijenta i ne unese lozinku, stavljamo privremenu
+       
         if (!podaci.password) {
             const salt = await bcrypt.genSalt(10);
-            podaci.password = await bcrypt.hash("teretana123", salt); // Privremena lozinka
+            podaci.password = await bcrypt.hash("teretana123", salt); 
         } else {
-            // Ako lozinka postoji (iz registracije), kriptujemo je
             const salt = await bcrypt.genSalt(10);
             podaci.password = await bcrypt.hash(podaci.password, salt);
         }
@@ -58,13 +55,11 @@ export const izmeniKorisnika = async (req, res) => {
             usluge: Array.isArray(usluge) ? usluge : []
         };
 
-        // --- DODATO: Logika za članarinu pri IZMENI ---
         if (tipClanarine) {
             const cenaPaketa = tipClanarine.toUpperCase() === "PREMIUM" ? 3500 : 2500;
             updateObj.clanarina = {
                 naziv: tipClanarine,
                 cena: cenaPaketa,
-                // Možemo zadržati stari datum ili staviti novi ako se paket menja
                 datumPocetka: new Date(),
                 datumKraja: new Date(new Date().setMonth(new Date().getMonth() + 1))
             };
@@ -91,14 +86,10 @@ export const izmeniKorisnika = async (req, res) => {
 export const obrisiKorisnika = async (req, res) => {
     try {
         const id = req.params.id;
-
-        // 1. Brišemo sve termine vezane za tog korisnika
         await Termin.deleteMany({ korisnikId: id });
 
-        // 2. Brišemo sav napredak vezan za tog korisnika
         await Napredak.deleteMany({ korisnikId: id });
 
-        // 3. Na kraju brišemo samog korisnika
         const obrisanKorisnik = await Korisnik.findByIdAndDelete(id);
 
         if (!obrisanKorisnik) {

@@ -32,7 +32,6 @@ const seedDB = async () => {
 
     const hashedPw = await bcrypt.hash("test1234", 10);
 
-    // ---------------- USLUGE ----------------
     const usluge = await Usluga.insertMany([
       {
         naziv: "Personalni Trening 1-na-1",
@@ -57,7 +56,6 @@ const seedDB = async () => {
       }
     ]);
 
-    // ---------------- TRENERI ----------------
     const trenerMarkoUser = await new Korisnik({
       ime: "Marko",
       prezime: "Nikolić",
@@ -109,7 +107,6 @@ const seedDB = async () => {
       iskustvo: "Kondicioni trener i nutricionista – 12 godina iskustva"
     }).save();
 
-    // ---------------- KLIJENTI ----------------
     const jovan = await new Korisnik({
       ime: "Jovan",
       prezime: "Stojanović",
@@ -131,7 +128,7 @@ const seedDB = async () => {
       tezina: 78,
       zeljenaTezina: 65,
       trenerId: trenerJelena._id,
-      profilnaSlika: "https://images.unsplash.com/photo-1547425260-76bcadfb4f2c?w=300"
+      profilnaSlika: "https://images.unsplash.com/photo-1524502397800-2eeaad7c3fe5?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
     }).save();
 
     const nikola = await new Korisnik({
@@ -146,7 +143,6 @@ const seedDB = async () => {
       profilnaSlika: "https://images.unsplash.com/photo-1552058544-f2b08422138a?w=300"
     }).save();
 
-    // ---------------- NAPREDAK ----------------
     await Napredak.insertMany([
       { korisnikId: jovan._id, tezina: 96, obim: 105, datum: new Date("2025-09-01") },
       { korisnikId: jovan._id, tezina: 93, obim: 102, datum: new Date("2025-10-01") },
@@ -161,10 +157,8 @@ const seedDB = async () => {
       { korisnikId: nikola._id, tezina: 94, obim: 102, datum: new Date("2025-11-01") }
     ]);
 
-    // ---------------- TERMINI ----------------
-   // ---------------- TERMINI ----------------
+
 await Termin.insertMany([
-  // ---------- JOVAN (6 termina) ----------
   {
     korisnikId: jovan._id,
     trenerId: trenerMarko._id,
@@ -214,7 +208,6 @@ await Termin.insertMany([
     status: "Zakazano"
   },
 
-  // ---------- MILICA (4 termina) ----------
   {
     korisnikId: milica._id,
     trenerId: trenerJelena._id,
@@ -248,7 +241,6 @@ await Termin.insertMany([
     status: "Zakazano"
   },
 
-  // ---------- NIKOLA (2 termina) ----------
   {
     korisnikId: nikola._id,
     trenerId: trenerStefan._id,
@@ -267,13 +259,12 @@ await Termin.insertMany([
   }
 ]);
 
-    // ---------------- BLOG ----------------
     await Blog.insertMany([
       {
         naslov: "Kako započeti fitness transformaciju",
         tekst: "Postepena promena navika, realni ciljevi i kontinuitet su ključ dugoročnog uspeha.",
         tagovi: "Fitness",
-        slika: "https://images.unsplash.com/photo-1518611012118-f0c5cfc67cf5?w=900",
+        slika: "https://plus.unsplash.com/premium_photo-1674059549221-e2943b475f62?q=80&w=764&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
         kratakopis: "Prvi koraci ka zdravijem životu.",
         datum: new Date()
       },

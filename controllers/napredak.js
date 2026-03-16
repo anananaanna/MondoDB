@@ -1,7 +1,16 @@
 import mongoose from "mongoose";
 import Napredak from "../models/Napredak.js";
+import Joi from "joi";
 
-// 1. Postojeća funkcija za listanje
+const napredakSchema = Joi.object({
+    korisnikId: Joi.string().required(),
+    tezina: Joi.number().min(0).required(),
+    obim: Joi.number().min(0).optional(),
+    datum: Joi.date().required(),
+    napomena: Joi.string().optional()
+});
+
+
 export const getNapredak = async (req, res) => {
     try {
         const napredak = await Napredak.find().populate("korisnikId");
@@ -11,8 +20,12 @@ export const getNapredak = async (req, res) => {
     }
 };
 
-// 2. Postojeća funkcija za kreiranje (sa obimom)
 export const createNapredak = async (req, res) => {
+    const { error } = napredakSchema.validate(req.body);
+    if (error) {
+        return res.status(400).json({ message: error.details[0].message });
+    }
+
     const { korisnikId, tezina, obim, datum, napomena } = req.body;
     const noviNapredak = new Napredak({
         korisnikId,
@@ -31,18 +44,15 @@ export const createNapredak = async (req, res) => {
     }
 };
 
-// 3. NOVA FUNKCIJA ZA PROFESORA (MONGO ANALITIKA)
-// Ova funkcija koristi Aggregation Framework - najjači alat MongoDB-a
 export const getStatistika = async (req, res) => {
     try {
         const stats = await Napredak.aggregate([
-            // Faza 1: Filtriranje podataka za konkretnog klijenta
+
             { $match: { korisnikId: new mongoose.Types.ObjectId(req.params.korisnikId) } },
             
-            // Faza 2: Sortiranje po datumu da bismo znali šta je prvi, a šta poslednji trening
+
             { $sort: { datum: 1 } },
-            
-            // Faza 3: Grupisanje i kalkulacija (sve se dešava u RAM-u baze, ultra brzo)
+   
             { $group: {
                 _id: "$korisnikId",
                 prosecnaTezina: { $avg: "$tezina" },
@@ -50,11 +60,10 @@ export const getStatistika = async (req, res) => {
                 sveTezine: { $push: "$tezina" } 
             }},
             
-            // Faza 4: Projektovanje finalnog rezultata za Frontend
             { $project: {
                 prosecnaTezina: { $round: ["$prosecnaTezina", 1] },
                 brojMerenja: 1,
-                // Računamo razliku između prvog ($arrayElemAt 0) i poslednjeg ($arrayElemAt -1) unosa
+
                 razlika: { 
                     $subtract: [
                         { $arrayElemAt: ["$sveTezine", 0] }, 
@@ -82,5 +91,20 @@ export const deleteNapredak = async (req, res) => {
         res.status(200).json({ message: "Uspešno obrisano iz baze!" });
     } catch (err) {
         res.status(500).json({ message: "Greška na serveru pri brisanju: " + err.message });
+    }
+};
+
+export const getPoslednjaTezina = async (req, res) => {
+    try {
+        const poslednje = await Napredak.findOne({
+            korisnikId: req.params.korisnikId
+        })
+        .sort({ datum: -1 }) 
+        .select("tezina datum");
+
+        res.status(200).json(poslednje || { tezina: null });
+
+    } catch (err) {
+        res.status(500).json({ message: err.message });
     }
 };

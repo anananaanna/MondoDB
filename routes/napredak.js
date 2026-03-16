@@ -3,7 +3,8 @@ import {
     getNapredak, 
     createNapredak, 
     getStatistika, 
-    deleteNapredak // 1. Dodajemo import kontrolera
+    deleteNapredak ,
+    getPoslednjaTezina
 } from "../controllers/napredak.js";
 
 const router = express.Router();
@@ -11,8 +12,7 @@ const router = express.Router();
 router.get("/", getNapredak);
 router.post("/", createNapredak);
 router.get("/statistika/:korisnikId", getStatistika);
-
-// 2. DODAJ OVU LINIJU ISPOD:
+router.get("/poslednjaTezina/:korisnikId", getPoslednjaTezina);
 router.delete("/:id", deleteNapredak); 
 
 export default router;

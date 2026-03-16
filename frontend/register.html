@@ -6,7 +6,6 @@
     <title>Fitness Dashboard | Registracija</title>
     <link rel="stylesheet" href="style.css">
     <style>
-        /* Specifični stilovi za boks koji se ne nalaze u style.css */
         .reg-box { 
             background: #1a1a1a; 
             padding: 35px; 
@@ -81,6 +80,24 @@
     </div>
 
     <script>
+document.getElementById('uloga').addEventListener('change', function() {
+    const visinaInput = document.getElementById('visina');
+    const tezinaInput = document.getElementById('tezina');
+
+    if (this.value === 'trener') {
+        visinaInput.disabled = true;
+        tezinaInput.disabled = true;
+        visinaInput.value = '';
+        tezinaInput.value = '';
+        visinaInput.style.opacity = '0.5';
+        tezinaInput.style.opacity = '0.5';
+    } else {
+        visinaInput.disabled = false;
+        tezinaInput.disabled = false;
+        visinaInput.style.opacity = '1';
+        tezinaInput.style.opacity = '1';
+    }
+});
     document.getElementById('regForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const data = {

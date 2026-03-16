@@ -1,6 +1,5 @@
 import Termin from "../models/Termin.js";
 
-// 1. Get all - Dohvati sve termine sa detaljima o korisniku, treneru i usluzi
 export const getTermini = async (req, res) => {
     try {
         const termini = await Termin.find()
@@ -13,24 +12,23 @@ export const getTermini = async (req, res) => {
     }
 };
 
-// 2. Create - Novo zakazivanje
 export const createTermin = async (req, res) => {
     try {
         const { trenerId, datum, vreme } = req.body;
 
-        // --- NOVI DEO ZA PROVERU ---
-        // Pretvaramo vreme u minute od početka dana (npr. "14:30" -> 14*60 + 30 = 870 minuta)
         const [sati, minuti] = vreme.split(':').map(Number);
         const novoVremeUMinutima = sati * 60 + minuti;
 
-        // Tražimo sve postojeće termine tog trenera za taj datum
-        const postojeciTermini = await Termin.find({ trenerId, datum });
+const datumDate = new Date(datum);
 
+const postojeciTermini = await Termin.find({
+    trenerId,
+    datum: datumDate
+});
         for (let t of postojeciTermini) {
             const [pSati, pMinuti] = t.vreme.split(':').map(Number);
             const postojeceVremeUMinutima = pSati * 60 + pMinuti;
 
-            // Računamo apsolutnu razliku u minutima
             const razlika = Math.abs(novoVremeUMinutima - postojeceVremeUMinutima);
 
             if (razlika < 60) {
@@ -39,7 +37,6 @@ export const createTermin = async (req, res) => {
                 });
             }
         }
-        // --- KRAJ PROVERE ---
 
         const noviTermin = new Termin(req.body);
         const saved = await noviTermin.save();
@@ -49,7 +46,6 @@ export const createTermin = async (req, res) => {
     }
 };
 
-// 3. Update - Izmjena termina
 export const updateTermin = async (req, res) => {
     try {
         const updated = await Termin.findByIdAndUpdate(req.params.id, req.body, { new: true });
@@ -59,7 +55,7 @@ export const updateTermin = async (req, res) => {
     }
 };
 
-// 4. Delete - Brisanje
+
 export const deleteTermin = async (req, res) => {
     try {
         await Termin.findByIdAndDelete(req.params.id);
@@ -73,7 +69,7 @@ export const getRangLista = async (req, res) => {
     try {
         const rangLista = await Termin.aggregate([
             { 
-              $match: { status: "Završeno" } // samo završeni treninzi
+              $match: { status: "Završeno" } 
             },
             { 
               $group: { 
@@ -97,7 +93,7 @@ export const getRangLista = async (req, res) => {
                 brojTreninga: 1,
                 ime: "$detalji.ime",
                 prezime: "$detalji.prezime",
-                profilnaSlika: "$detalji.profilnaSlika", // ← KLJUČ
+                profilnaSlika: "$detalji.profilnaSlika", 
                 clanarina: "$detalji.clanarina",
                 napredak: "$detalji.napredak"
               }

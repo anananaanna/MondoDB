@@ -15,10 +15,9 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-// Poveži bazu
+
 connectDB();
 
-// Rute
 app.use("/api/korisnici", korisnikRoutes);
 app.use("/api/blogs", blogRoutes);
 app.use("/api/treneri", trenerRoutes);

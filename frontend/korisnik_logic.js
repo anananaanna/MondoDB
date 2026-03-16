@@ -1,7 +1,6 @@
 const apiUrl = "http://localhost:8800/api";
 const ulogovan = JSON.parse(localStorage.getItem('user'));
 
-// 1. Provera podataka odmah
 if (!ulogovan || !ulogovan._id) {
     console.error("Korisnik nije validno ulogovan.");
     window.location.href = 'login.html';
@@ -10,7 +9,6 @@ if (!ulogovan || !ulogovan._id) {
 let sviBlogovi = [];
 let trenutniBrojBlogova = 3;
 let trenutniBrojTermina = 3;
-// 2. NAVIGACIJA (Stavljena na vrh da uvek bude dostupna)
 window.prikaziSekciju = function(idSekcije, e) {
     if (e) e.preventDefault();
     if (window.event) window.event.preventDefault();
@@ -32,19 +30,17 @@ window.prikaziSekciju = function(idSekcije, e) {
         aktivna.style.setProperty('display', tip, 'important');
     }
 
-    // --- OVDE DODAJ OVE DVE LINIJE ---
+
     if (idSekcije === 'sekcija-termini') trenutniBrojTermina = 3;
     if (idSekcije === 'sekcija-blogovi') trenutniBrojBlogova = 3;
-    // --------------------------------
 
-    // Dodajemo 'active' klasu dugmićima u sidebaru
+
     document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
     if (e && e.currentTarget) e.currentTarget.classList.add('active');
 
     return false; 
 };
 
-// 3. GLAVNE FUNKCIJE ZA PODATKE
 async function ucitajSve() {
     try {
         const [resT, resN, resB] = await Promise.all([
@@ -78,7 +74,6 @@ async function ucitajSve() {
     }
 }
 
-// --- RENDEROVANJE ---
 function prikaziTermine(data) {
     const lista = document.getElementById("mojiTerminiLista");
     if (!lista) return;
@@ -92,27 +87,29 @@ function prikaziTermine(data) {
         return;
     }
 
-    // Uzmi samo onoliko koliko je dozvoljeno (npr. prva 3)
     const vidljivi = data.slice(0, trenutniBrojTermina);
 
-    // SAMO JEDNOM renderujemo vidljive
-    lista.innerHTML = vidljivi.map(t => `
-        <div class="card">
-            <div class="tag-label">Termin</div>
-            <h3>📅 ${new Date(t.datum).toLocaleDateString('sr-RS')}</h3>
-            <p><strong style="color:var(--accent)">⏰ Vreme:</strong> ${t.vreme}h</p>
-            <p><strong>🏋️ Trener:</strong> ${t.trenerId?.ime || 'Dežurni trener'}</p>
-            <p><strong>🛠️ Usluga:</strong> ${t.uslugaId?.naziv || 'Personalni trening'}</p>
-        </div>
-    `).join("");
+   lista.innerHTML = vidljivi.map(t => `
+    <div class="card">
+        <div class="tag-label">Termin: ${t.status || 'zakazano'}</div>
+        <h3>📅 ${new Date(t.datum).toLocaleDateString('sr-RS')}</h3>
+        <p><strong style="color:var(--accent)">⏰ Vreme:</strong> ${t.vreme}h</p>
+        <p><strong>🏋️ Trener:</strong> ${t.trenerId?.ime || 'Dežurni trener'}</p>
+        
+        ${t.status !== 'Završeno' ? `
+            <button onclick="otkaziTermin('${t._id}')" 
+                    style="margin-top:10px; background:#ff4757; color:white; border:none; padding:8px 15px; border-radius:5px; cursor:pointer;">
+                ❌ Otkaži termin
+            </button>
+        ` : ''}
+    </div>
+`).join("");
 
-    // Pozivamo dugme da odluči hoće li se prikazati
     upravljajDugmetomZaTermine(data);
 }
 function upravljajDugmetomZaTermine(sviPodaci) {
     let btn = document.getElementById('loadMoreTerminiBtn');
-    
-    // 1. Ako dugme ne postoji, napravi ga
+
     if (!btn) {
         btn = document.createElement('button');
         btn.id = 'loadMoreTerminiBtn';
@@ -123,8 +120,7 @@ function upravljajDugmetomZaTermine(sviPodaci) {
         if (sekcija) sekcija.appendChild(btn);
     }
     
-    // 2. OVO JE KLJUČNO: Onclick mora biti VAN "if (!btn)" 
-    // tako da svaki put kad pozoveš prikaziTermine, dugme dobije SVEŽE podatke
+
     btn.onclick = (e) => {
         e.preventDefault();
         console.log("Kliknuto! Trenutni podaci u memoriji:", sviPodaci.length);
@@ -132,8 +128,28 @@ function upravljajDugmetomZaTermine(sviPodaci) {
         prikaziTermine(sviPodaci); 
     };
     
-    // 3. Sakrij dugme ako nema više podataka
+
     btn.style.display = trenutniBrojTermina >= sviPodaci.length ? 'none' : 'block';
+}
+
+async function otkaziTermin(terminId) {
+    if (!confirm("Da li si sigurna da želiš da obrišeš ovaj termin?")) return;
+
+    try {
+        const res = await fetch(`${apiUrl}/termini/${terminId}`, {
+            method: 'DELETE' 
+        });
+
+        if (res.ok) {
+            alert("Termin je obrisan.");
+    
+            await ucitajSve(); 
+        } else {
+            alert("Greška pri brisanju.");
+        }
+    } catch (err) {
+        console.error("Greška:", err);
+    }
 }
 
 function prikaziNapredak(data) {
@@ -148,7 +164,6 @@ function prikaziNapredak(data) {
     data.sort((a, b) => new Date(b.datum) - new Date(a.datum));
     const meseci = ["JAN", "FEB", "MAR", "APR", "MAJ", "JUN", "JUL", "AVG", "SEP", "OKT", "NOV", "DEC"];
 
-    // --- KLJUČNA PROMENA: Kreiramo "voz" (slider) koji će držati kartice ---
     let sliderHtml = `<div class="slider-kontejner">`;
 
     sliderHtml += data.map((n, index) => {
@@ -160,8 +175,19 @@ function prikaziNapredak(data) {
         let trendBoja = "#555";
         if (index < data.length - 1) {
             const prethodna = data[index + 1].tezina;
-            if (n.tezina < prethodna) { trendIkona = "▼"; trendBoja = "#2ecc71"; }
-            else if (n.tezina > prethodna) { trendIkona = "▲"; trendBoja = "#e74c3c"; }
+            if (index < data.length - 1) {
+                const prethodna = data[index + 1].tezina;
+                const cilj = ulogovan.zeljenaTezina || 0; 
+
+                if (n.tezina < prethodna) {
+                    trendIkona = "▼";
+                    trendBoja = (cilj > 0 && cilj < n.tezina) ? "#2ecc71" : "#e74c3c";
+                }
+                else if (n.tezina > prethodna) {
+                    trendIkona = "▲";
+                    trendBoja = (cilj > 0 && cilj > n.tezina) ? "#2ecc71" : "#e74c3c";
+                }
+            }
         }
 
         return `
@@ -205,13 +231,13 @@ function prikaziNapredak(data) {
 
    
 
-    sliderHtml += `</div>`; // Zatvaramo slider-kontejner
+    sliderHtml += `</div>`; 
     lista.innerHTML = sliderHtml;
 }
 
 async function getBlogs() {
     try {
-        const res = await fetch('TVOJ_API_URL/blogovi'); // Proveri putanju
+        const res = await fetch('TVOJ_API_URL/blogovi'); 
         sviBlogovi = await res.json();
         prikaziBlogove(sviBlogovi);
     } catch (err) {
@@ -222,8 +248,6 @@ async function getBlogs() {
 function prikaziBlogove(podaci) {
     const lista = document.getElementById('blogLista');
     if (!lista) return;
-
-    // Uzimamo samo onoliko koliko dozvoljava 'trenutniBrojBlogova'
     const vidljivi = podaci.slice(0, trenutniBrojBlogova);
 
     lista.innerHTML = vidljivi.map(blog => `
@@ -243,11 +267,9 @@ function prikaziBlogove(podaci) {
         </li>
     `).join("");
 
-    // Dodajemo ili osvežavamo dugme "Učitaj još"
     upravljajDugmetomZaBlogove(podaci.length);
 }
 
-// Nova pomoćna funkcija za dugme
 function upravljajDugmetomZaBlogove(ukupno) {
     let btn = document.getElementById('loadMoreBtn');
     if (!btn) {
@@ -256,7 +278,7 @@ function upravljajDugmetomZaBlogove(ukupno) {
         btn.innerText = 'UČITAJ JOŠ BLOGOVA';
         btn.style = "display: block; margin: 20px auto; padding: 10px 25px; background: transparent; border: 1px solid var(--accent); color: var(--accent); cursor: pointer; border-radius: 5px; font-weight: bold;";
         btn.onclick = () => {
-            trenutniBrojBlogova += 3; // Povećaj za 3
+            trenutniBrojBlogova += 3; 
             prikaziBlogove(sviBlogovi);
         };
         document.getElementById('sekcija-blogovi').appendChild(btn);
@@ -264,15 +286,13 @@ function upravljajDugmetomZaBlogove(ukupno) {
     btn.style.display = trenutniBrojBlogova >= ukupno ? 'none' : 'block';
 }
 
-// FUNKCIJA ZA KLIK NA FILTER
+
 function filtrirajBlogove(kategorija) {
-    // 1. Promeni boju dugmića (active state)
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.classList.remove('active');
         if(btn.innerText === kategorija) btn.classList.add('active');
     });
 
-    // 2. Filtriraj niz
     if (kategorija === 'Sve') {
         prikaziBlogove(sviBlogovi);
     } else {
@@ -281,10 +301,6 @@ function filtrirajBlogove(kategorija) {
     }
 }
 
-// --- AKCIJE (SLIKA I TRENER) ---
-
-// JEDNA FUNKCIJA ZA SVE IZMENE NA PROFILU
-// ================== AŽURIRANA FUNKCIJA ZA ČUVANJE PROFILA ==================
 
 async function sacuvajIzmeneProfila() {
     if (!ulogovan || !ulogovan._id) {
@@ -293,14 +309,11 @@ async function sacuvajIzmeneProfila() {
 
     let izabraniTrenerId = document.getElementById('trenerSelect').value;
 
-    // Ako nije izabran novi, zadrži starog
     if (!izabraniTrenerId && ulogovan.trenerId) {
         izabraniTrenerId = ulogovan.trenerId._id || ulogovan.trenerId;
     }
 
     const data = {
-        visina: document.getElementById('inputVisina').value,
-        tezina: document.getElementById('inputTezina').value,
         zeljenaTezina: document.getElementById('inputZeljenaTezina').value, 
         profilnaSlika: document.getElementById('profilnaSlikaInput').value,
         trenerId: izabraniTrenerId 
@@ -313,15 +326,13 @@ async function sacuvajIzmeneProfila() {
             body: JSON.stringify(data)
         });
 
-        // KLJUČNO: Čitamo json SAMO JEDNOM ovde
         const rezultatPodaci = await res.json();
 
         if (res.ok) {
-            // Spajamo stare podatke sa novim (da ne izgubimo ime, email, ulogu...)
+
             const podaciZaStorage = {
                 ...ulogovan,       
                 ...rezultatPodaci, 
-                // Osiguravamo da cilj ostane sačuvan pod pravim ključem
                 zeljenaTezina: data.zeljenaTezina 
             };
 
@@ -347,7 +358,7 @@ async function obrisiMojNalog() {
 
         if (res.ok) {
             alert("Nalog uspešno obrisan.");
-            localStorage.removeItem('user'); // Obavezno obriši session
+            localStorage.removeItem('user'); 
             window.location.href = "login.html";
         } else {
             alert("Greška pri brisanju naloga.");
@@ -357,12 +368,10 @@ async function obrisiMojNalog() {
     }
 }
 
-// ================== POPRAVKA ZA BLOGOVE (Učitaj još) ==================
 function prikaziBlogove(podaci) {
     const lista = document.getElementById('blogLista');
     if (!lista) return;
 
-    // Sečemo niz na osnovu trenutnog broja koji želimo da prikažemo
     const vidljivi = podaci.slice(0, trenutniBrojBlogova);
 
     lista.innerHTML = vidljivi.map(blog => `
@@ -387,12 +396,11 @@ function prikaziBlogove(podaci) {
 function upravljajDugmetomZaBlogove(ukupno) {
     let btn = document.getElementById('loadMoreBtn');
     
-    // Ako dugme ne postoji, napravi ga
     if (!btn) {
         btn = document.createElement('button');
         btn.id = 'loadMoreBtn';
         btn.innerText = 'UČITAJ JOŠ BLOGOVA';
-        btn.className = "filter-btn"; // koristi tvoj postojeći CSS
+        btn.className = "filter-btn"; 
         btn.style = "display: block; margin: 20px auto; padding: 12px 30px; background: transparent; border: 2px solid var(--accent); color: var(--accent); cursor: pointer; border-radius: 5px; font-weight: bold;";
         
         btn.onclick = (e) => {
@@ -401,15 +409,12 @@ function upravljajDugmetomZaBlogove(ukupno) {
             prikaziBlogove(sviBlogovi);
         };
         
-        // Dodaj ga na dno sekcije blogova
         const sekcija = document.getElementById('sekcija-blogovi');
         if (sekcija) sekcija.appendChild(btn);
     }
     
-    // Sakrij dugme ako nema više blogova za učitavanje
     btn.style.display = trenutniBrojBlogova >= ukupno ? 'none' : 'block';
 }
-// ================== POPRAVKA INICIJALIZACIJE FORME ==================
 function inicijalizujForme() {
     if (ulogovan) {
         const inputVisina = document.getElementById('inputVisina');
@@ -423,8 +428,6 @@ function inicijalizujForme() {
         if (inputSlika) inputSlika.value = ulogovan.profilnaSlika || "";
     }
 }
-// AŽURIRANA FUNKCIJA ZA TRENERA
-// AŽURIRANA FUNKCIJA ZA TRENERA - Sada usklađena sa ostalima
 
 async function popuniListuTrenera() {
     try {
@@ -435,37 +438,44 @@ async function popuniListuTrenera() {
             select.innerHTML = '<option value="">-- Izaberi trenera --</option>' + 
                 treneri.map(t => `<option value="${t._id}">${t.ime} ${t.prezime}</option>`).join("");
             
-            // Postavi trenutnog trenera ako ga korisnik već ima
             if(ulogovan.trenerId) {
                 select.value = ulogovan.trenerId._id || ulogovan.trenerId;
             }
         }
     } catch (err) { console.error(err); }
 }
+async function ucitajPoslednjuTezinu() {
+    try {
+        const res = await fetch(`${apiUrl}/napredak/poslednjaTezina/${ulogovan._id}`);
+        const data = await res.json();
 
-// --- INICIJALIZACIJA ---
-// --- IZMENJENA INICIJALIZACIJA ---
+        return data?.tezina ?? null;
+
+    } catch (err) {
+        console.error("Greška pri učitavanju težine:", err);
+        return null;
+    }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     window.prikaziSekciju('sekcija-dashboard');
 
-    // 1. ODMAH osveži UI (da povuče sliku i inicijale iz localStorage-a)
     osveziUI();
 
-    // 2. Napuni liste i podatke sa servera
     await popuniListuTrenera();
     await ucitajSve();
 
-    
-    
-    // 3. Još jednom osveži UI nakon što stignu podaci sa servera (zbog imena trenera)
+
     osveziUI();
 });
 
-function osveziUI() {
+
+async function osveziUI() {
     if (!ulogovan) return;
 
     try {
-        // 1. Osnovni podaci
+            const t = await ucitajPoslednjuTezinu();
+
         const imeEl = document.getElementById('imeKorisnika');
         const emailEl = document.getElementById('infoEmail');
         const visinaEl = document.getElementById('infoVisina');
@@ -475,31 +485,27 @@ function osveziUI() {
         if (imeEl) imeEl.textContent = ulogovan.ime || 'Korisniče';
         if (emailEl) emailEl.textContent = ulogovan.email || '/';
         if (visinaEl) visinaEl.textContent = ulogovan.visina || '/';
-        if (tezinaEl) tezinaEl.textContent = ulogovan.tezina || '/';
+
+
+        if (tezinaEl) tezinaEl.textContent = t || ulogovan.tezina || '/';  
+        
         if (ciljEl) ciljEl.textContent = ulogovan.zeljenaTezina || '/';
 
-        // 2. BADGE FIX - Proveravamo SVE moguće nazive polja iz baze
-        // 2. BADGE FIX - Sigurna provera koja uklanja kosu crtu
-// --- OVDE POČINJE DEO ZA BADGE ---
-        // --- SAMO OVAJ DEO ZA BADGE ---
-const badge = document.getElementById('badgePaket');
-if (badge) {
-    // 1. Proveravamo da li je paket string ili objekat (kao na tvojoj slici)
-    let p = ulogovan.tipClanarine || ulogovan.paket;
-    let tekstPaketa = "standard";
+        const badge = document.getElementById('badgePaket');
+        if (badge) {
+            let p = ulogovan.tipClanarine || ulogovan.paket;
+            let tekstPaketa = "standard";
 
-    if (p) {
-        if (typeof p === 'object' && p.naziv) {
-            tekstPaketa = p.naziv; // Ako je objekat (kao na slici), uzmi 'naziv'
-        } else if (typeof p === 'string' && p !== "/") {
-            tekstPaketa = p; // Ako je obična reč
+            if (p) {
+                if (typeof p === 'object' && p.naziv) {
+                    tekstPaketa = p.naziv; 
+                } else if (typeof p === 'string' && p !== "/") {
+                    tekstPaketa = p; 
+                }
         }
-    }
 
-    // 2. Sada je sigurno tekst, pa toUpperCase() neće pući
     badge.textContent = tekstPaketa.toUpperCase();
     
-    // 3. Boje
     if (tekstPaketa.toLowerCase() === 'premium') {
         badge.style.setProperty('background-color', '#f1c40f', 'important');
         badge.style.setProperty('color', '#000', 'important');
@@ -508,9 +514,7 @@ if (badge) {
         badge.style.setProperty('color', '#fff', 'important');
     }
 }
-// --- OVDE SE ZAVRŠAVA DEO ZA BADGE ---
 
-        // 3. Profilna slika (Ovo već imaš i radi)
         const imgElement = document.getElementById('prikazProfilneSlike');
         const inicijaliElement = document.getElementById('inicijaliKorisnika');
         
@@ -526,7 +530,6 @@ if (badge) {
             }
         }
 
-        // 4. Trener
         const trenerEl = document.getElementById('imeAktivnogTrenera');
         if (trenerEl && ulogovan.trenerId) {
             const imeTrenera = ulogovan.trenerId.ime 
@@ -556,10 +559,10 @@ async function popuniAnalitiku() {
                 const razlika = data.razlika || 0;
                 if (razlika > 0) {
                     razlikaEl.textContent = `-${razlika.toFixed(1)} kg`;
-                    razlikaEl.style.color = "#2ecc71"; // Zeleno - smršao
+                    razlikaEl.style.color = "#2ecc71"; 
                 } else if (razlika < 0) {
                     razlikaEl.textContent = `+${Math.abs(razlika).toFixed(1)} kg`;
-                    razlikaEl.style.color = "#ff4b2b"; // Crveno - ugojio se
+                    razlikaEl.style.color = "#ff4b2b"; 
                 } else {
                     razlikaEl.textContent = "0 kg";
                     razlikaEl.style.color = "white";
@@ -571,19 +574,12 @@ async function popuniAnalitiku() {
     }
 }
 
-// 1. Funkcija za ažuriranje visine, težine i slike zajedno
-
-
-// 2. Funkcija za promenu paketa članarine
 async function promeniPaket() {
-    // 1. Provera da li imamo element na stranici
     const selectElement = document.getElementById('mojPaketSelect');
     if (!selectElement) return console.error("Element mojPaketSelect nije pronađen!");
 
     const izabraniPaket = selectElement.value;
-    
-    // 2. ZAŠTITA: Uzimamo podatke koje već imamo u memoriji da ih ne obrišemo
-    // Uzimamo ID mentora, visinu, težinu i sliku iz ulogovan objekta
+
     const postojeciTrenerId = ulogovan.trenerId?._id || ulogovan.trenerId;
 
     const data = { 
@@ -605,13 +601,11 @@ async function promeniPaket() {
 
         if (res.ok) {
             const azuriranUser = await res.json();
-            
-            // --- OVO JE KLJUČNA IZMENA ---
-            // Ručno spajamo stare podatke i nove, i NATERAMO paket da se zove tipClanarine
+
             const podaciZaStorage = {
-                ...ulogovan,       // zadrži sve staro (mentora, visinu...)
-                ...azuriranUser,   // dodaj sve što je server vratio
-                tipClanarine: izabraniPaket // osiguraj da paket bude ono što si kliknula
+                ...ulogovan,       
+                ...azuriranUser,  
+                tipClanarine: izabraniPaket 
             };
 
             localStorage.setItem('user', JSON.stringify(podaciZaStorage));
@@ -626,12 +620,8 @@ async function promeniPaket() {
     }
 }
 
-// 3. Dodaj ovo unutar funkcije koja se pokreće pri učitavanju (inicijalizacija)
 function inicijalizujForme() {
-    if (ulogovan) { // <--- ovde
-        document.getElementById('inputVisina').value = ulogovan.visina || "";
-        document.getElementById('inputTezina').value = ulogovan.tezina || "";
-
+    if (ulogovan) { 
         const inputCilj = document.getElementById('inputZeljenaTezina');
 
         if (inputCilj) inputCilj.value = ulogovan.zeljenaTezina || "";
@@ -642,9 +632,7 @@ function inicijalizujForme() {
 inicijalizujForme();
 
 function proveriStatusTrenera(korisnik) {
-    // Ako nema trenera (trenerId je null ili ne postoji)
     if (!korisnik.trenerId) {
-        // 1. Promeni tekst u zaglavlju da bude uočljivo
         const infoSekcija = document.getElementById('imeAktivnogTrenera');
         if (infoSekcija) {
             infoSekcija.innerHTML = `
@@ -653,8 +641,7 @@ function proveriStatusTrenera(korisnik) {
                 </span>`;
         }
 
-        // 2. Ubaci veliku poruku na vrh dashboard-a
-        const dashboardSekcija = document.getElementById('sekcija-dashboard'); // Proveri ID tvoje glavne sekcije
+        const dashboardSekcija = document.getElementById('sekcija-dashboard'); 
         if (dashboardSekcija) {
             const obavestenje = document.createElement('div');
             obavestenje.className = "card error-card";

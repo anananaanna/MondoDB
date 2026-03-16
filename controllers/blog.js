@@ -12,7 +12,7 @@ export const vratiBlogove = async (req, res) => {
 
 export const dodajBlog = async (req, res) => {
   try {
-    const noviBlog = new Blog(req.body); // koristi JSON iz body-ja
+    const noviBlog = new Blog(req.body); 
     const savedBlog = await noviBlog.save();
     res.status(201).json(savedBlog);
   } catch (err) {
